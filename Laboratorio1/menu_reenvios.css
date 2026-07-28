@@ -1,0 +1,84 @@
+.informacion_estudiante {
+
+    background: white;
+    padding: 25px;
+    border-radius: 30px;
+    border: 2px solid #93b1a6;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.25);
+    
+    font-family: "Helvetica", sans-serif;
+    margin-top: 40px;
+    display: inline-block;
+    width: min(600px, 100%); 
+    margin: 50px auto 0;
+
+
+
+}
+
+.informacion_tarea {
+    background: white;
+    padding: 25px;
+    border-radius: 30px;
+    border: 2px solid #93b1a6;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.25);
+    
+    font-family: "Helvetica", sans-serif;
+    
+    display: inline-block;
+    width: min(600px, 100%);
+    margin: 50px auto 0;
+
+}
+
+.archivo_observaciones {
+
+    background: white;
+    padding: 25px;
+    border-radius: 30px;
+    border: 2px solid #93b1a6;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.25);
+    font-family: "Helvetica", sans-serif;
+    line-height: 1.9;
+    display: inline-block;
+    width: min(600px, 100%);
+    margin: 50px auto 0;
+
+
+}
+
+form {
+    text-align: center;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 5px;
+    margin-top: 6px;
+    border: 1px solid #aaa;
+    border-radius: 8px;
+    font-family: "Helvetica", sans-serif;
+}
+
+button {
+    margin-top: 18px;
+    background: #a4933a;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-block;
+    width: auto;
+    padding: 12px 20px;
+    margin: 18px 8px 0;
+}
+
+h2, p {
+    text-align: center;
+    
+}
+
+.reenvio-img {
+    display: block;
+    margin: 10px auto;
+}

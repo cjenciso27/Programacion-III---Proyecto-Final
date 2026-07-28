@@ -1,0 +1,163 @@
+    
+
+:root{
+    --fondo_nav: #fff; 
+    --color_letra: #000000dd;
+    --color_hover: #000000;
+    --fondo: ;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body{
+    margin: 0;
+    font-family: "sans-serif";
+    background-color: #eee;
+    color: var(--color_letra);
+}
+
+/* PARTE DEL MENU  */
+
+.header{
+    background-color: var(--fondo_nav);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header__open-nav{
+    color: rgb(228, 231, 53);
+    font-size: 3rem;
+    font-weight: 600;
+    position: absolute;
+    right: 10px;
+}
+
+.header__checkbox{ /**/
+    display: none;
+}
+
+.header__nav{
+    display: none; /*imaginarse como que desaparece*/
+    background-color: var(--fondo);
+    height: 14vh;
+    width: 100vw;
+    top: 0;
+}
+
+.header__checkbox:checked ~ .header__nav{
+    display: flex;
+}
+
+.header_logo, img{
+    max-width: 100%;
+    width: 64px;
+    margin: 10px 20px;
+}
+
+.header__nav-list{
+    display: flex;
+    height: 80px;
+    list-style: none;
+    margin: auto;
+    padding: 0;
+    align-items: center;
+}
+
+.header__li-item{
+    display: flex;
+    margin: 10px;
+    height: 40px;
+    flex: wrap;
+    align-items: center;
+}
+
+.header__a:hover{ /*Cuando se pase por encima el pointer los links cambiaran gradualmente de atributos*/
+    color: var(--color_hover);
+    font-size: 1.1em;
+    transition-duration: .5s;
+}
+
+.header__li-item a{
+    text-decoration: none;
+}
+
+
+/*RESPONSIVE*/
+
+/*Medida para escritorio*/
+@media (min-width: 769px) {
+ 
+    .header__open-nav {
+        display: none;
+    }
+ 
+    .header__nav {
+        display: flex;
+        height: auto;
+        width: auto;
+    }
+}
+ 
+    /*Medida de telefono*/
+@media (max-width: 768px) {
+ 
+    .header__open-nav {
+        display: block;
+        position: static;
+    }
+ 
+
+    .header__nav {
+        display: none;
+        width: 100vw;
+        height: auto;
+        order: 3; /* se ubica debajo del logo y el ícono */
+    }
+ 
+    
+    .header__checkbox:checked ~ .header__nav { /* Cuando el checkbox está marcado, el nav aparece */
+        display: flex;
+    }
+ 
+    
+    .header__nav-list { /* Los ítems del menú en columna, uno debajo del otro */
+        flex-direction: column;
+        height: auto;
+        width: 100%;
+        align-items: flex-start;
+        padding: 8px 0;
+    }
+ 
+    .header__li-item {
+        width: 100%;
+        height: auto;
+        margin: 0;
+        border-bottom: 1px solid #eee;
+    }
+ 
+    .header__li-item a {
+        display: block;
+        padding: 12px 20px;
+        width: 100%;
+    }
+ 
+    
+    .header { /* El header necesita flex-wrap para que el nav baje solo */
+        flex-wrap: wrap;
+    }
+}
+ 
+/*media para telefono pequeño*/
+@media (max-width: 420px) {
+ 
+    .header_logo, img {
+        width: 48px;
+    }
+ 
+    .header__open-nav {
+        font-size: 2.2rem;
+    }
+}

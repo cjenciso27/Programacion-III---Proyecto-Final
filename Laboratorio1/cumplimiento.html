@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación de Cumplimiento Académico</title>
+    <link rel="stylesheet" href="menu_hamburguesa.css">
+    <link rel="stylesheet" href="menu_cumplimiento.css">
+</head>
+<body>
+
+    <header class="header">
+
+        <!--Necesario para la funcion retractil del menu-->
+        <input type="checkbox" class="header__checkbox" id="open-menu"> 
+        <label for="open-menu" class="header__open-nav" role="button">=</label>
+
+        <div class="header_logo">
+            <img src="https://thf.bing.com/th/id/OIP.pSFjWurcmbik5gWmW7p7pgAAAA?w=275&h=168&c=7&r=0&o=7&cb=thfc1falcon2&pid=1.7&rm=3" alt="Imagen de la institucion UIA">
+        </div>
+
+        <nav class="header__nav">
+            <ul class="header__nav-list">
+                <li class="header__li-item"><a class="header__a" href="index.html">Cálculo de Nota Final</a></li>
+                <li class="header__li-item"><a class="header__a" href="cumplimiento.html">Cumplimiento Académico</a></li>
+                <li class="header__li-item"><a class="header__a" href="reenvios.html">Control de Reenvíos</a></li>
+            </ul>            
+        </nav>
+    </header>
+
+<main>
+
+<section class="evaluacion_cumplimiento">
+    <h2>Evaluación de Cumplimiento Académico</h2>
+
+    <form action="#" method="post">
+
+        <label for="idEstudiante">Identificación del estudiante:</label>
+        <input type="text" id="idEstudiante" name="idEstudiante"
+               placeholder="Ej. 1-1234-5678" required>
+
+        <br><br>
+
+        <label for="nombre">Nombre del estudiante:</label>
+        <input type="text" id="nombre" name="nombre"
+               placeholder="Ingrese el nombre completo" required>
+
+        <br><br>
+
+        <label for="curso">Curso:</label>
+        <input type="text" id="curso" name="curso"
+               placeholder="Ej. Programación III" required>
+
+        <br><br>
+
+        <label for="fecha">Fecha de evaluación:</label>
+        <input type="date" id="fecha" name="fecha" required>
+
+        <br><br>
+
+        <button type="button">Registrar Evaluación</button>
+        <button type="reset">Limpiar Datos</button>
+
+    </form>
+</section>
+
+<section class="tabla_seguimiento">
+    <h2>Tabla de Seguimiento Académico</h2>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Estudiante</th>
+                <th>Curso</th>
+                <th>Tareas Entregadas</th>
+                <th>Observaciones</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <tr>
+                <td>Ana Rodríguez</td>
+                <td>Programación III</td>
+                <td>8 de 10</td>
+                <td><input type="text" placeholder="Escriba observación"></td>
+                <td>
+                    <select>
+                        <option>Cumple</option>
+                        <option>Pendiente</option>
+                        <option>No cumple</option>
+                    </select>
+                </td>
+            </tr>
+
+            <tr>
+                <td>Carlos Gómez</td>
+                <td>Bases de Datos</td>
+                <td>10 de 10</td>
+                <td><input type="text" placeholder="Escriba observación"></td>
+                <td>
+                    <select>
+                        <option>Cumple</option>
+                        <option>Pendiente</option>
+                        <option>No cumple</option>
+                    </select>
+                </td>
+            </tr>
+
+            <tr>
+                <td>María Fernández</td>
+                <td>Redes de Computadoras</td>
+                <td>7 de 10</td>
+                <td><input type="text" placeholder="Escriba observación"></td>
+                <td>
+                    <select>
+                        <option>Cumple</option>
+                        <option>Pendiente</option>
+                        <option>No cumple</option>
+                    </select>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+</section>
+
+</main>
+
+</body>
+</html>
