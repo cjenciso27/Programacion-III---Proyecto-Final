@@ -128,6 +128,7 @@ public static class DataSeeder
             EstudianteId = estudianteId,
             FechaEntrega = fechaEntrega,
             PuntajeObtenido = puntaje,
+            NotaFinal   = puntaje,
             Estado      = estado,
             Intentos    = intentos,
             Historial   = new List<HistorialEntrega>()

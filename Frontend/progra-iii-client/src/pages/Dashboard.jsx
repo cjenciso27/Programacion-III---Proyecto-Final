@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { estudiantesAPI, cursosAPI, tareasAPI, entregasAPI, cumplimientoAPI } from '../services/api';
-import { StatCard, LoadingSpinner, RiesgoBadge } from '../components/UI';
+import { estudiantesAPI, cursosAPI, tareasAPI, entregasAPI } from '../services/api';
+import { StatCard, LoadingSpinner } from '../components/UI';
 
 export default function Dashboard() {
   const [stats, setStats]     = useState(null);
-  const [riesgo, setRiesgo]   = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -14,42 +13,42 @@ export default function Dashboard() {
       cursosAPI.getAll(),
       tareasAPI.getAll(),
       entregasAPI.getAll(),
-      cumplimientoAPI.getRiesgo(1),
-    ]).then(([est, cur, tar, ent, risk]) => {
+    ]).then(([est, cur, tar, ent]) => {
       setStats({
         estudiantes: est.data.length,
         cursos:      cur.data.length,
         tareas:      tar.data.length,
         entregas:    ent.data.length,
       });
-      setRiesgo(risk.data);
     }).finally(() => setLoading(false));
   }, []);
 
   if (loading) return <LoadingSpinner text="Cargando dashboard..." />;
+  if (!stats) return (
+    <div className="card" style={{ textAlign: 'center', padding: 40, marginTop: 40 }}>
+      <div style={{ fontSize: '3rem', marginBottom: 12 }}>🔌</div>
+      <h3 style={{ color: 'var(--red)' }}>No se pudo conectar con el Backend</h3>
+      <p style={{ color: 'var(--text-muted)', marginTop: 10 }}>
+        Asegúrese de que el proyecto <strong>PrograIII.API</strong> esté corriendo en Visual Studio (Presione F5).<br/>
+        El frontend intentó conectarse a <code>http://localhost:5000</code> pero falló.
+      </p>
+    </div>
+  );
 
-  const aprobadas  = 0; // se calcularía de entregas
   const moduloCards = [
     {
       to:    '/notas',
       icon:  '🧮',
       title: 'Módulo 1 – Cálculo de Nota',
-      desc:  'Penalizaciones por atraso, nota original vs nota final y gestión de estados de entrega.',
+      desc:  'Penalizaciones por rango de atraso (10%, 20%, 40%) sobre la nota original.',
       color: 'var(--accent-primary)',
     },
     {
       to:    '/cumplimiento',
       icon:  '📊',
       title: 'Módulo 2 – Cumplimiento Académico',
-      desc:  'Avance individual, ranking grupal y alertas automáticas para estudiantes en riesgo.',
+      desc:  'Porcentaje de avance individual: tareas entregadas vs total de tareas del curso.',
       color: 'var(--blue)',
-    },
-    {
-      to:    '/reenvios',
-      icon:  '🔄',
-      title: 'Módulo 3 – Control de Reenvíos',
-      desc:  'Validación de reenvíos, penalización dinámica por intentos e historial de trazabilidad.',
-      color: 'var(--purple)',
     },
   ];
 
@@ -88,37 +87,6 @@ export default function Dashboard() {
           </Link>
         ))}
       </div>
-
-      {/* ESTUDIANTES EN RIESGO */}
-      {riesgo.length > 0 && (
-        <div className="card">
-          <div className="card-title">🚨 Estudiantes en Riesgo – Programación III</div>
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Estudiante</th>
-                  <th>Avance</th>
-                  <th>Tareas Entregadas</th>
-                  <th>Nota Promedio</th>
-                  <th>Nivel</th>
-                </tr>
-              </thead>
-              <tbody>
-                {riesgo.map((r) => (
-                  <tr key={r.estudianteId}>
-                    <td style={{ fontWeight: 600, color:'var(--text-primary)' }}>{r.nombreEstudiante}</td>
-                    <td>{r.porcentajeAvance}%</td>
-                    <td>{r.tareasEntregadas}/{r.totalTareas}</td>
-                    <td>{r.notaPromedio.toFixed(1)}</td>
-                    <td><RiesgoBadge nivel={r.nivelRiesgo} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

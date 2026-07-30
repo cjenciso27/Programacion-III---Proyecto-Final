@@ -3,13 +3,18 @@ using PrograIII.API.Models;
 namespace PrograIII.API.Services;
 
 /// <summary>
-/// Módulo 1: Lógica de cálculo de nota final con penalizaciones,
-/// comparación de puntajes y manejo de estados de entrega.
+/// Módulo 1: Lógica de cálculo de nota final con penalizaciones por rango
+/// de días de atraso y manejo de estados de entrega.
 /// </summary>
 public class EntregaService
 {
-    // ─── CONSTANTES CONFIGURABLES ────────────────────────────────────
-    public const double PenalizacionPorDia = 5.0;  // -5 puntos por día de atraso
+    // ─── CONSTANTES DE PENALIZACIÓN POR RANGO ────────────────────────
+    /// <summary>Rebajo de 5 puntos si el atraso es entre 1 y 3 días.</summary>
+    public const double PenalizacionRango1 = 5.0;
+    /// <summary>Rebajo de 7.5 puntos si el atraso es entre 4 y 6 días.</summary>
+    public const double PenalizacionRango2 = 7.5;
+    /// <summary>Rebajo de 10 puntos si el atraso es de 7 o más días.</summary>
+    public const double PenalizacionRango3 = 10.0;
     public const double PuntajeMinimo      = 0.0;
 
     // ─── LISTAS ESTÁTICAS (persistencia en memoria) ──────────────────
@@ -42,11 +47,13 @@ public class EntregaService
 
         bool yaExiste = _entregas.Any(e => e.TareaId == tareaId && e.EstudianteId == estudianteId);
         if (yaExiste)
-            throw new InvalidOperationException("El estudiante ya tiene una entrega registrada para esta tarea. Use reenvío.");
+            throw new InvalidOperationException("El estudiante ya tiene una entrega registrada para esta tarea.");
 
         var ahora       = DateTime.Now;
         var diasAtraso  = CalcularDiasAtraso(tarea.FechaLimite, ahora);
         var estado      = diasAtraso > 0 ? EstadoEntrega.Atrasada : EstadoEntrega.Entregada;
+        var puntosPen   = CalcularPuntosPenalizacion(diasAtraso);
+        var notaFinal   = Math.Max(PuntajeMinimo, puntaje - puntosPen);
 
         var nueva = new Entrega
         {
@@ -55,6 +62,7 @@ public class EntregaService
             EstudianteId    = estudianteId,
             FechaEntrega    = ahora,
             PuntajeObtenido = puntaje,
+            NotaFinal       = notaFinal,
             Estado          = estado,
             Intentos        = 0,
             Historial       = new List<HistorialEntrega>()
@@ -81,15 +89,25 @@ public class EntregaService
     }
 
     /// <summary>
-    /// Calcula la penalización total en puntos según los días de atraso.
-    /// Penalización = diasAtraso * 5 puntos/día (configurable).
+    /// Determina los puntos de penalización según el rango de días de atraso:
+    ///   0 días       → 0 pts (a tiempo)
+    ///   1 – 3 días   → 5 pts
+    ///   4 – 6 días   → 7.5 pts
+    ///   7 o más días → 10 pts
     /// </summary>
-    public double CalcularPenalizacion(int diasAtraso) =>
-        diasAtraso * PenalizacionPorDia;
+    public double CalcularPuntosPenalizacion(int diasAtraso) =>
+        diasAtraso switch
+        {
+            0         => 0.0,
+            <= 3      => PenalizacionRango1,
+            <= 6      => PenalizacionRango2,
+            _         => PenalizacionRango3
+        };
 
     /// <summary>
     /// Retorna el resumen completo de nota de una entrega:
-    /// puntaje original, penalización y nota final.
+    /// puntaje original, puntos de penalización aplicados y nota final.
+    /// Nota final = notaOriginal - puntosPenalizacion.
     /// </summary>
     public NotaResultado? CalcularNotaFinal(int entregaId)
     {
@@ -99,24 +117,21 @@ public class EntregaService
         var tarea = _tareas.FirstOrDefault(t => t.Id == entrega.TareaId);
         if (tarea is null) return null;
 
-        int    diasAtraso    = CalcularDiasAtraso(tarea.FechaLimite, entrega.FechaEntrega);
-        double penalizacion  = CalcularPenalizacion(diasAtraso);
-        double notaOriginal  = entrega.PuntajeObtenido;
-        double notaFinal     = Math.Max(PuntajeMinimo, notaOriginal - penalizacion);
+        int    diasAtraso           = CalcularDiasAtraso(tarea.FechaLimite, entrega.FechaEntrega);
+        double puntosPenalizacion   = CalcularPuntosPenalizacion(diasAtraso);
 
         return new NotaResultado
         {
-            EntregaId      = entregaId,
-            EstudianteId   = entrega.EstudianteId,
-            TareaId        = entrega.TareaId,
-            TituloTarea    = tarea.Titulo,
-            NotaOriginal   = notaOriginal,
-            DiasAtraso     = diasAtraso,
-            PenalizacionAplicada = penalizacion,
-            NotaFinal      = notaFinal,
-            FueEntregadoATiempo = diasAtraso == 0,
-            Estado         = entrega.Estado,
-            Intentos       = entrega.Intentos
+            EntregaId             = entregaId,
+            EstudianteId          = entrega.EstudianteId,
+            TareaId               = entrega.TareaId,
+            TituloTarea           = tarea.Titulo,
+            NotaOriginal          = entrega.PuntajeObtenido,
+            DiasAtraso            = diasAtraso,
+            PuntosPenalizacion    = puntosPenalizacion,
+            NotaFinal             = Math.Round(entrega.NotaFinal, 2),
+            FueEntregadoATiempo   = diasAtraso == 0,
+            Estado                = entrega.Estado
         };
     }
 
@@ -150,19 +165,13 @@ public class EntregaService
     private static bool EsTransicionValida(EstadoEntrega actual, EstadoEntrega nuevo) =>
         (actual, nuevo) switch
         {
-            (EstadoEntrega.Pendiente,  EstadoEntrega.Entregada) => true,
-            (EstadoEntrega.Pendiente,  EstadoEntrega.Atrasada)  => true,
-            (EstadoEntrega.Entregada,  EstadoEntrega.Aprobada)  => true,
-            (EstadoEntrega.Entregada,  EstadoEntrega.Rechazada) => true,
-            (EstadoEntrega.Atrasada,   EstadoEntrega.Aprobada)  => true,
-            (EstadoEntrega.Atrasada,   EstadoEntrega.Rechazada) => true,
-            (EstadoEntrega.Atrasada,   EstadoEntrega.Reenviada) => true,
-            (EstadoEntrega.Rechazada,  EstadoEntrega.Reenviada) => true,
-            (EstadoEntrega.Reenviada,  EstadoEntrega.Aprobada)  => true,
-            (EstadoEntrega.Reenviada,  EstadoEntrega.Rechazada) => true,
-            (EstadoEntrega.Reenviada,  EstadoEntrega.Corregida) => true,
-            (EstadoEntrega.Corregida,  EstadoEntrega.Aprobada)  => true,
-            _ => false
+            (EstadoEntrega.Pendiente, EstadoEntrega.Entregada) => true,
+            (EstadoEntrega.Pendiente, EstadoEntrega.Atrasada)  => true,
+            (EstadoEntrega.Entregada, EstadoEntrega.Aprobada)  => true,
+            (EstadoEntrega.Entregada, EstadoEntrega.Rechazada) => true,
+            (EstadoEntrega.Atrasada,  EstadoEntrega.Aprobada)  => true,
+            (EstadoEntrega.Atrasada,  EstadoEntrega.Rechazada) => true,
+            _                                                  => false
         };
 
     // ─── HISTORIAL ────────────────────────────────────────────────────
@@ -192,15 +201,14 @@ public class EntregaService
 // ─── DTO RESULTADO DE NOTA ────────────────────────────────────────────
 public class NotaResultado
 {
-    public int    EntregaId            { get; set; }
-    public int    EstudianteId         { get; set; }
-    public int    TareaId              { get; set; }
-    public string TituloTarea          { get; set; } = string.Empty;
-    public double NotaOriginal         { get; set; }
-    public int    DiasAtraso           { get; set; }
-    public double PenalizacionAplicada { get; set; }
-    public double NotaFinal            { get; set; }
-    public bool   FueEntregadoATiempo  { get; set; }
-    public EstadoEntrega Estado        { get; set; }
-    public int    Intentos             { get; set; }
+    public int    EntregaId               { get; set; }
+    public int    EstudianteId            { get; set; }
+    public int    TareaId                 { get; set; }
+    public string TituloTarea             { get; set; } = string.Empty;
+    public double NotaOriginal            { get; set; }
+    public int    DiasAtraso              { get; set; }
+    public double PuntosPenalizacion      { get; set; }
+    public double NotaFinal               { get; set; }
+    public bool   FueEntregadoATiempo     { get; set; }
+    public EstadoEntrega Estado           { get; set; }
 }

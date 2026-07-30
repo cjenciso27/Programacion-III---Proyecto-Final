@@ -4,8 +4,8 @@ using PrograIII.API.Services;
 namespace PrograIII.API.Controllers;
 
 /// <summary>
-/// Módulo 2: Endpoints para evaluación de cumplimiento académico,
-/// métricas individuales, comparativa grupal y alertas de riesgo.
+/// Módulo 2: Endpoints para evaluación de cumplimiento académico.
+/// Solo expone el avance individual (tareas entregadas vs total del curso).
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -16,7 +16,8 @@ public class CumplimientoController : ControllerBase
 
     /// <summary>
     /// GET /api/cumplimiento/estudiante/{estudianteId}/curso/{cursoId}
-    /// MÓDULO 2A: Avance individual de un estudiante en un curso.
+    /// Retorna el avance individual de un estudiante en un curso:
+    /// porcentaje de tareas entregadas y nota promedio ponderada.
     /// </summary>
     [HttpGet("estudiante/{estudianteId}/curso/{cursoId}")]
     public IActionResult GetAvanceIndividual(int estudianteId, int cursoId)
@@ -26,20 +27,4 @@ public class CumplimientoController : ControllerBase
             ? NotFound("No se encontró el estudiante o el curso.")
             : Ok(resultado);
     }
-
-    /// <summary>
-    /// GET /api/cumplimiento/curso/{cursoId}
-    /// MÓDULO 2B: Comparativa grupal de todos los estudiantes en un curso (ranking).
-    /// </summary>
-    [HttpGet("curso/{cursoId}")]
-    public IActionResult GetComparativaGrupal(int cursoId) =>
-        Ok(_svc.ComparativaGrupal(cursoId));
-
-    /// <summary>
-    /// GET /api/cumplimiento/riesgo/{cursoId}
-    /// MÓDULO 2C: Identifica estudiantes en riesgo académico (avance &lt; 60%).
-    /// </summary>
-    [HttpGet("riesgo/{cursoId}")]
-    public IActionResult GetEstudiantesEnRiesgo(int cursoId) =>
-        Ok(_svc.IdentificarEstudiantesEnRiesgo(cursoId));
 }

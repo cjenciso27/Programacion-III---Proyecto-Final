@@ -11,7 +11,6 @@ const NAV_ITEMS = [
   { section: 'Módulos', items: [
     { to: '/notas',        icon: '🧮', label: 'Módulo 1 – Cálculo de Nota' },
     { to: '/cumplimiento', icon: '📊', label: 'Módulo 2 – Cumplimiento' },
-    { to: '/reenvios',     icon: '🔄', label: 'Módulo 3 – Reenvíos' },
   ]},
 ];
 
@@ -81,8 +80,8 @@ export default function Sidebar() {
 
         <div style={{ padding:'16px 24px', borderTop:'1px solid var(--border)' }}>
           <p style={{ fontSize:'0.7rem', color:'var(--text-muted)', lineHeight: 1.6 }}>
-            Charlie · Jorge · Jean · Jaime<br />
-            Jostyn · Jose · Fabian
+            Jostyn · Jaime · Jose<br />
+            Fabian · Carlos
           </p>
         </div>
       </aside>

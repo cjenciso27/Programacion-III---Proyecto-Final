@@ -6,7 +6,6 @@ import CursosTareas           from './pages/CursosTareas';
 import Entregas               from './pages/Entregas';
 import CalculoNota            from './pages/CalculoNota';
 import CumplimientoAcademico  from './pages/CumplimientoAcademico';
-import ControlReenvios        from './pages/ControlReenvios';
 
 export default function App() {
   return (
@@ -21,7 +20,6 @@ export default function App() {
             <Route path="/entregas"     element={<Entregas />} />
             <Route path="/notas"        element={<CalculoNota />} />
             <Route path="/cumplimiento" element={<CumplimientoAcademico />} />
-            <Route path="/reenvios"     element={<ControlReenvios />} />
           </Routes>
         </main>
       </div>

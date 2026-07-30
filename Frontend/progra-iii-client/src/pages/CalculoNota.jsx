@@ -70,7 +70,12 @@ export default function CalculoNota() {
       // Cálculo local con los datos del formulario
       const nota    = parseFloat(form.notaOriginal);
       const dias    = parseInt(form.diasAtraso);
-      const pen     = dias * 5;
+      
+      let pen = 0;
+      if (dias >= 1 && dias <= 3) pen = 5.0;
+      else if (dias >= 4 && dias <= 6) pen = 7.5;
+      else if (dias >= 7) pen = 10.0;
+      
       const final   = Math.max(0, nota - pen);
       const tarea   = tareas.find(t => String(t.id) === form.tareaId);
       const est     = estudiantes.find(e => String(e.id) === form.estudianteId);
@@ -78,7 +83,7 @@ export default function CalculoNota() {
         fuente:              'local',
         notaOriginal:        nota,
         diasAtraso:          dias,
-        penalizacionAplicada: pen,
+        puntosPenalizacion:  pen,
         notaFinal:           final,
         fueEntregadoATiempo: dias === 0,
         tituloTarea:         tarea?.titulo ?? '—',
@@ -177,7 +182,7 @@ export default function CalculoNota() {
                 placeholder="Ej. 2  (0 = entregado a tiempo)" value={form.diasAtraso}
                 onChange={e => set('diasAtraso', e.target.value)} />
               <p style={{ fontSize:'0.75rem', color:'var(--text-muted)', marginTop: 4 }}>
-                💡 Penalización: -5 puntos por día de atraso
+                💡 Penalización por atraso: 1-3 días (-5 pts) | 4-6 días (-7.5 pts) | 7+ días (-10 pts)
               </p>
             </div>
 
@@ -217,7 +222,7 @@ export default function CalculoNota() {
                         ? '✅ Entregado a tiempo'
                         : `⏰ ${resultado.diasAtraso} día(s)`,
                       color: resultado.diasAtraso > 0 ? 'var(--red)' : 'var(--green)' },
-                    { label:'Penalización',    val: `-${resultado.penalizacionAplicada} pts`,
+                    { label:'Penalización',    val: `-${resultado.puntosPenalizacion} pts`,
                       color: 'var(--red)' },
                     { label:'Estado',          val: resultado.estado ?? '—' },
                   ].map(({ label, val, color }) => (
@@ -299,7 +304,7 @@ export default function CalculoNota() {
             <thead>
               <tr>
                 <th>#</th><th>Estudiante</th><th>Tarea</th>
-                <th>Nota Original</th><th>Intentos</th><th>Fecha Entrega</th><th>Estado</th>
+                <th>Nota Original</th><th>Nota Final</th><th>Intentos</th><th>Fecha Entrega</th><th>Estado</th>
               </tr>
             </thead>
             <tbody>
@@ -310,7 +315,10 @@ export default function CalculoNota() {
                     <td className="text-muted">{idx + 1}</td>
                     <td style={{ fontWeight:600, color:'var(--text-primary)' }}>{getNombreEst(e.estudianteId)}</td>
                     <td className="text-sm">{getNombreTarea(e.tareaId)}</td>
-                    <td style={{ fontWeight:700 }}>{e.puntajeObtenido}</td>
+                    <td style={{ color:'var(--text-muted)' }}>{e.puntajeObtenido}</td>
+                    <td style={{ fontWeight:800, color: e.notaFinal >= 70 ? 'var(--green)' : 'var(--red)' }}>
+                      {e.notaFinal}
+                    </td>
                     <td style={{ textAlign:'center' }}>
                       <span className="badge badge-pendiente">{e.intentos}</span>
                     </td>

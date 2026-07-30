@@ -25,7 +25,6 @@ builder.Services.AddSingleton<CursoService>();
 builder.Services.AddSingleton<TareaService>();
 builder.Services.AddSingleton<EntregaService>();
 builder.Services.AddSingleton<CumplimientoService>();
-builder.Services.AddSingleton<ReenvioService>();
 
 // ─── CORS (para que React pueda consumir la API) ──────────────────────
 builder.Services.AddCors(options =>
@@ -54,7 +53,7 @@ builder.Services.AddSwaggerGen(c =>
         Title       = "PrograIII API – Sistema de Gestión Académica",
         Version     = "v1",
         Description = "API REST para gestión de estudiantes, cursos, tareas y entregas. " +
-                      "Incluye módulos de cálculo de notas, cumplimiento académico y control de reenvíos. " +
+                      "Incluye módulos de cálculo de notas por rango de atraso y cumplimiento académico. " +
                       "Grupo 2 – Programación III, UIA."
     });
 });

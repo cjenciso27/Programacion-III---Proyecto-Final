@@ -7,7 +7,9 @@ export default function Entregas() {
   const [estudiantes, setEstudiantes] = useState([]);
   const [tareas,      setTareas]      = useState([]);
   const [loading,     setLoading]     = useState(true);
+  const [submitting,  setSubmitting]  = useState(false);
   const [filtroEst,   setFiltroEst]   = useState('');
+  const [form,        setForm]        = useState({ estudianteId: '', tareaId: '', puntajeObtenido: '' });
 
   const cargar = () => {
     setLoading(true);
@@ -17,6 +19,25 @@ export default function Entregas() {
   };
 
   useEffect(() => { cargar(); }, []);
+
+  const handleCrear = async (e) => {
+    e.preventDefault();
+    if (!form.estudianteId || !form.tareaId || form.puntajeObtenido === '') return;
+    setSubmitting(true);
+    try {
+      await entregasAPI.create({
+        estudianteId: parseInt(form.estudianteId),
+        tareaId: parseInt(form.tareaId),
+        puntajeObtenido: parseFloat(form.puntajeObtenido)
+      });
+      setForm({ estudianteId: '', tareaId: '', puntajeObtenido: '' });
+      cargar();
+    } catch (err) {
+      alert(err.response?.data || 'Error al registrar la entrega');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const getNombre = (id) => estudiantes.find(e => e.id === id)?.nombre ?? `#${id}`;
   const getTarea  = (id) => tareas.find(t => t.id === id)?.titulo ?? `#${id}`;
@@ -46,6 +67,40 @@ export default function Entregas() {
         </div>
       </div>
 
+      {/* ── FORMULARIO REGISTRAR ENTREGA ── */}
+      <div className="card" style={{ marginBottom: 24 }}>
+        <div className="card-title">📝 Registrar Nueva Entrega</div>
+        <form onSubmit={handleCrear} className="grid-3" style={{ alignItems: 'end', gap: 16 }}>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Estudiante</label>
+            <select className="form-select" required
+              value={form.estudianteId} onChange={e => setForm(f => ({ ...f, estudianteId: e.target.value }))}>
+              <option value="">Seleccione estudiante…</option>
+              {estudiantes.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+            </select>
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Tarea</label>
+            <select className="form-select" required
+              value={form.tareaId} onChange={e => setForm(f => ({ ...f, tareaId: e.target.value }))}>
+              <option value="">Seleccione tarea…</option>
+              {tareas.map(t => <option key={t.id} value={t.id}>{t.titulo}</option>)}
+            </select>
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Puntaje Obtenido</label>
+            <input type="number" className="form-input" min="0" max="100" step="0.5" required
+              placeholder="Ej: 85"
+              value={form.puntajeObtenido} onChange={e => setForm(f => ({ ...f, puntajeObtenido: e.target.value }))} />
+          </div>
+          <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? 'Registrando...' : '✅ Registrar Entrega'}
+            </button>
+          </div>
+        </form>
+      </div>
+
       {loading ? <LoadingSpinner /> : (
         <div className="card">
           {filtradas.length === 0
@@ -56,7 +111,7 @@ export default function Entregas() {
                   <thead>
                     <tr>
                       <th>#</th><th>Estudiante</th><th>Tarea</th>
-                      <th>Puntaje</th><th>Intentos</th><th>Fecha Entrega</th>
+                      <th>Nota Original</th><th>Nota Final</th><th>Intentos</th><th>Fecha Entrega</th>
                       <th>Estado</th><th>Historial</th>
                     </tr>
                   </thead>
@@ -66,7 +121,10 @@ export default function Entregas() {
                         <td className="text-muted">{idx + 1}</td>
                         <td style={{ fontWeight:600, color:'var(--text-primary)' }}>{getNombre(e.estudianteId)}</td>
                         <td className="text-sm">{getTarea(e.tareaId)}</td>
-                        <td style={{ fontWeight:700 }}>{e.puntajeObtenido}</td>
+                        <td style={{ color:'var(--text-muted)' }}>{e.puntajeObtenido}</td>
+                        <td style={{ fontWeight:800, color: e.notaFinal >= 70 ? 'var(--green)' : 'var(--red)' }}>
+                          {e.notaFinal}
+                        </td>
                         <td style={{ textAlign:'center' }}>
                           <span className="badge badge-pendiente">{e.intentos}</span>
                         </td>

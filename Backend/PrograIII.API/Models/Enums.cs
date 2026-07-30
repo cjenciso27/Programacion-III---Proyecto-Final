@@ -10,10 +10,3 @@ public enum EstadoEntrega
     Reenviada = 5,
     Aprobada = 6
 }
-
-public enum NivelRiesgo
-{
-    Seguro = 0,
-    Advertencia = 1,
-    EnRiesgo = 2
-}
