@@ -93,7 +93,6 @@ export default function Entregas() {
               <option value="2">Atrasada</option>
               <option value="3">Aprobada</option>
               <option value="4">Rechazada</option>
-              <option value="5">Reenviada</option>
               <option value="6">Corregida</option>
             </select>
             <button className="btn btn-primary" onClick={cargar}>Filtrar</button>

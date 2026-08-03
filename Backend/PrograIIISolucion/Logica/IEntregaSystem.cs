@@ -26,10 +26,12 @@ namespace PrograIIISolucion.Logica
         private static List<Entrega> _entregas = InicializarEntregas();
 
         private readonly ICursoTareaSystem _cursoTareaSystem;
+        private readonly IEstudianteSystem _estudianteSystem;
 
-        public EntregaSystem(ICursoTareaSystem cursoTareaSystem)
+        public EntregaSystem(ICursoTareaSystem cursoTareaSystem, IEstudianteSystem estudianteSystem)
         {
             _cursoTareaSystem = cursoTareaSystem;
+            _estudianteSystem = estudianteSystem;
         }
 
         // ─── DATOS INICIALES ─────────────────────────────────────────────────────
@@ -239,6 +241,12 @@ namespace PrograIIISolucion.Logica
             if (estudianteId.HasValue && estudianteId.Value > 0)
             {
                 query = query.Where(e => e.EstudianteId == estudianteId.Value);
+            }
+            else
+            {
+                // Solo incluir estudiantes que sigan existiendo (activos)
+                var estudiantesActivos = _estudianteSystem.ObtenerTodos().Select(est => est.Id).ToList();
+                query = query.Where(e => estudiantesActivos.Contains(e.EstudianteId));
             }
 
             // Cruzar con las tareas del curso
