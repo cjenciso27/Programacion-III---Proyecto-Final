@@ -5,6 +5,7 @@ namespace PrograIIISolucion.Logica
     public interface ICumplimientoSystem
     {
         AvanceEstudiante? CalcularAvanceEstudiante(int estudianteId, int cursoId);
+        IEnumerable<AvanceEstudiante> CalcularAvanceCurso(int cursoId);
     }
 
     public class CumplimientoSystem : ICumplimientoSystem
@@ -81,6 +82,23 @@ namespace PrograIIISolucion.Logica
                     };
                 }).ToList()
             };
+        }
+
+        public IEnumerable<AvanceEstudiante> CalcularAvanceCurso(int cursoId)
+        {
+            var estudiantes = _estudianteSystem.ObtenerTodos();
+            var avances = new List<AvanceEstudiante>();
+            
+            foreach (var est in estudiantes)
+            {
+                var avance = CalcularAvanceEstudiante(est.Id, cursoId);
+                if (avance != null)
+                {
+                    avances.Add(avance);
+                }
+            }
+            
+            return avances.OrderByDescending(a => a.NotaPromedio);
         }
     }
 

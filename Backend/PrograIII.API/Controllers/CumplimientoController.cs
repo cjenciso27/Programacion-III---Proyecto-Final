@@ -22,4 +22,11 @@ public class CumplimientoController : ControllerBase
             ? NotFound("No se encontró el estudiante o el curso.")
             : Ok(resultado);
     }
+
+    [HttpGet("curso/{cursoId}")]
+    public IActionResult GetComparativa(int cursoId)
+    {
+        var comparativa = _cumplimientoSystem.CalcularAvanceCurso(cursoId);
+        return Ok(comparativa);
+    }
 }

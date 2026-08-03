@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { entregasAPI, estudiantesAPI, tareasAPI } from '../services/api';
 import { LoadingSpinner, EstadoBadge, EmptyState } from '../components/UI';
+import { cursosAPI } from '../services/api';
+import Swal from 'sweetalert2';
 
 export default function Entregas() {
   const [entregas,    setEntregas]    = useState([]);
@@ -9,12 +11,26 @@ export default function Entregas() {
   const [loading,     setLoading]     = useState(true);
   const [submitting,  setSubmitting]  = useState(false);
   const [filtroEst,   setFiltroEst]   = useState('');
+  const [filtroCur,   setFiltroCur]   = useState('');
+  const [filtroEstd,  setFiltroEstd]  = useState('');
+  const [cursos,      setCursos]      = useState([]);
   const [form,        setForm]        = useState({ estudianteId: '', tareaId: '', puntajeObtenido: '' });
 
   const cargar = () => {
     setLoading(true);
-    Promise.all([entregasAPI.getAll(), estudiantesAPI.getAll(), tareasAPI.getAll()])
-      .then(([e, est, t]) => { setEntregas(e.data); setEstudiantes(est.data); setTareas(t.data); })
+    Promise.all([
+      entregasAPI.filtrar(filtroEst, filtroCur, filtroEstd), 
+      estudiantesAPI.getAll(), 
+      tareasAPI.getAll(),
+      cursosAPI.getAll()
+    ])
+      .then(([e, est, t, cur]) => { 
+        setEntregas(e.data); 
+        setEstudiantes(est.data); 
+        setTareas(t.data); 
+        setCursos(cur.data);
+      })
+      .catch(err => Swal.fire('Error', 'No se pudieron cargar los datos', 'error'))
       .finally(() => setLoading(false));
   };
 
@@ -25,15 +41,20 @@ export default function Entregas() {
     if (!form.estudianteId || !form.tareaId || form.puntajeObtenido === '') return;
     setSubmitting(true);
     try {
-      await entregasAPI.create({
+      const res = await entregasAPI.create({
         estudianteId: parseInt(form.estudianteId),
         tareaId: parseInt(form.tareaId),
         puntajeObtenido: parseFloat(form.puntajeObtenido)
       });
-      setForm({ estudianteId: '', tareaId: '', puntajeObtenido: '' });
-      cargar();
+      if (res.data.codigo < 0) {
+        Swal.fire('Error', res.data.mensaje, 'error');
+      } else {
+        Swal.fire('Éxito', res.data.mensaje, 'success');
+        setForm({ estudianteId: '', tareaId: '', puntajeObtenido: '' });
+        cargar();
+      }
     } catch (err) {
-      alert(err.response?.data || 'Error al registrar la entrega');
+      Swal.fire('Error', err.response?.data?.mensaje || 'Error al registrar la entrega', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -41,19 +62,12 @@ export default function Entregas() {
 
   const getNombre = (id) => estudiantes.find(e => e.id === id)?.nombre ?? `#${id}`;
   const getTarea  = (id) => tareas.find(t => t.id === id)?.titulo ?? `#${id}`;
+  const getCurso  = (id) => cursos.find(c => c.id === id)?.nombre ?? `#${id}`;
   const fmtFecha  = (d) => {
     if (!d) return '—';
     const dt = new Date(d);
     return `${String(dt.getDate()).padStart(2, '0')}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dt.getFullYear()}`;
   };
-
-  // IDs de estudiantes activos (para filtrar entregas de eliminados)
-  const idsActivos = new Set(estudiantes.map(e => e.id));
-  const entregasActivas = entregas.filter(e => idsActivos.has(e.estudianteId));
-
-  const filtradas = filtroEst
-    ? entregasActivas.filter(e => String(e.estudianteId) === filtroEst)
-    : entregasActivas;
 
   return (
     <div>
@@ -63,11 +77,27 @@ export default function Entregas() {
             <h2>📋 Entregas</h2>
             <p>Registro completo de todas las entregas del sistema</p>
           </div>
-          <select className="form-select" style={{ width: 220 }}
-            value={filtroEst} onChange={e => setFiltroEst(e.target.value)}>
-            <option value="">Todos los estudiantes</option>
-            {estudiantes.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-          </select>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <select className="form-select" value={filtroEst} onChange={e => setFiltroEst(e.target.value)}>
+              <option value="">Todos los estudiantes</option>
+              {estudiantes.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+            </select>
+            <select className="form-select" value={filtroCur} onChange={e => setFiltroCur(e.target.value)}>
+              <option value="">Todos los cursos</option>
+              {cursos.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+            </select>
+            <select className="form-select" value={filtroEstd} onChange={e => setFiltroEstd(e.target.value)}>
+              <option value="">Todos los estados</option>
+              <option value="0">Pendiente</option>
+              <option value="1">Entregada</option>
+              <option value="2">Atrasada</option>
+              <option value="3">Aprobada</option>
+              <option value="4">Rechazada</option>
+              <option value="5">Reenviada</option>
+              <option value="6">Corregida</option>
+            </select>
+            <button className="btn btn-primary" onClick={cargar}>Filtrar</button>
+          </div>
         </div>
       </div>
 
@@ -107,8 +137,8 @@ export default function Entregas() {
 
       {loading ? <LoadingSpinner /> : (
         <div className="card">
-          {filtradas.length === 0
-            ? <EmptyState icon="📋" title="Sin entregas" desc="No hay entregas registradas." />
+          {entregas.length === 0
+            ? <EmptyState icon="📋" title="Sin entregas" desc="No hay entregas registradas que coincidan con el filtro." />
             : (
               <div className="table-wrapper">
                 <table>
@@ -120,7 +150,7 @@ export default function Entregas() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filtradas.map((e, idx) => (
+                    {entregas.map((e, idx) => (
                       <tr key={e.id}>
                         <td className="text-muted">{idx + 1}</td>
                         <td style={{ fontWeight:600, color:'var(--text-primary)' }}>{getNombre(e.estudianteId)}</td>

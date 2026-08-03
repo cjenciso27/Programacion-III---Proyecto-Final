@@ -11,6 +11,8 @@ namespace PrograIIISolucion.Logica
         Entrega         CrearEntrega(int tareaId, int estudianteId, double puntaje);
         NotaResultado?  CalcularNotaFinal(int entregaId);
         (bool exito, string mensaje) CambiarEstado(int entregaId, EstadoEntrega nuevoEstado);
+
+        IEnumerable<Entrega> FiltrarEntregas(int estudianteId, int cursoId, EstadoEntrega? estado);
     }
 
     public class EntregaSystem : IEntregaSystem
@@ -227,6 +229,48 @@ namespace PrograIIISolucion.Logica
                 PuntajeRegistrado = puntaje,
                 IntentosAlMomento = entrega.Intentos
             });
+        }
+
+        public IEnumerable<Entrega> FiltrarEntregas(int estudianteId, int cursoId, EstadoEntrega? estado)
+        {
+            // Validar que el estudiante y curso existan y tengan lógica válida (Regla de negocio)
+            if (estudianteId <= 0) throw new ArgumentException("Estudiante inválido.");
+            if (cursoId <= 0) throw new ArgumentException("Curso inválido.");
+
+            // Filtrar entregas del estudiante
+            var query = _entregas.Where(e => e.EstudianteId == estudianteId);
+
+            // Cruzar con las tareas del curso
+            var tareasDelCurso = _cursoTareaSystem.ObtenerTareasPorCurso(cursoId);
+            var idsTareas = tareasDelCurso.Select(t => t.Id).ToList();
+
+            query = query.Where(e => idsTareas.Contains(e.TareaId));
+
+            if (estado.HasValue)
+            {
+                query = query.Where(e => e.Estado == estado.Value);
+            }
+
+            // Procesamiento: Recalcular la nota final dinámicamente con las reglas de penalización actuales
+            // para asegurar que los datos estén actualizados al consultarlos.
+            var listaResultante = query.ToList();
+            foreach (var entrega in listaResultante)
+            {
+                var tarea = tareasDelCurso.First(t => t.Id == entrega.TareaId);
+                int diasAtraso = CalcularDiasAtraso(tarea.FechaLimite, entrega.FechaEntrega);
+                double penalizacion = CalcularPuntosPenalizacion(diasAtraso);
+                
+                // Aplicar penalización extra si hay reenvíos
+                if (entrega.Intentos > 0)
+                {
+                    penalizacion += (entrega.Intentos * 2.0); // 2 puntos menos por cada reenvío extra
+                }
+
+                entrega.NotaFinal = Math.Max(0, entrega.PuntajeObtenido - penalizacion);
+            }
+
+            // Ordenar por nota final descendente (Comparación objetiva)
+            return listaResultante.OrderByDescending(e => e.NotaFinal);
         }
     }
 

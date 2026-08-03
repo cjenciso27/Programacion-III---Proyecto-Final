@@ -48,16 +48,34 @@ public class EntregasController : ControllerBase
         try
         {
             var nueva = _entregaSystem.CrearEntrega(dto.TareaId, dto.EstudianteId, dto.PuntajeObtenido);
-            return CreatedAtAction(nameof(GetById), new { id = nueva.Id }, nueva);
+            return Ok(new MensajeRespuesta(1, "Entrega registrada exitosamente."));
         }
-        catch (InvalidOperationException ex) { return Conflict(ex.Message); }
+        catch (InvalidOperationException ex) 
+        { 
+            return Ok(new MensajeRespuesta(-1, ex.Message)); 
+        }
     }
 
     [HttpPut("{id}/estado")]
     public IActionResult CambiarEstado(int id, [FromBody] CambiarEstadoDto dto)
     {
         var (exito, mensaje) = _entregaSystem.CambiarEstado(id, dto.NuevoEstado);
-        return exito ? Ok(new { mensaje }) : BadRequest(new { mensaje });
+        if (exito) return Ok(new MensajeRespuesta(1, mensaje));
+        return Ok(new MensajeRespuesta(-1, mensaje));
+    }
+
+    [HttpGet("filtrar")]
+    public IActionResult Filtrar([FromQuery] int estudianteId, [FromQuery] int cursoId, [FromQuery] EstadoEntrega? estado)
+    {
+        try
+        {
+            var entregas = _entregaSystem.FiltrarEntregas(estudianteId, cursoId, estado);
+            return Ok(entregas);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new MensajeRespuesta(-1, ex.Message));
+        }
     }
 }
 

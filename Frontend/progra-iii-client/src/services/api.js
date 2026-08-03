@@ -44,6 +44,13 @@ export const entregasAPI = {
   getNota:          (id)            => api.get(`/entregas/${id}/nota`),
   create:           (data)          => api.post('/entregas', data),
   cambiarEstado:    (id, estado)    => api.put(`/entregas/${id}/estado`, { nuevoEstado: estado }),
+  filtrar:          (estId, curId, est) => {
+    let params = [];
+    if (estId) params.push(`estudianteId=${estId}`);
+    if (curId) params.push(`cursoId=${curId}`);
+    if (est)   params.push(`estado=${est}`);
+    return api.get(`/entregas/filtrar?${params.join('&')}`);
+  }
 };
 
 // ─── CUMPLIMIENTO (Módulo 2) ──────────────────────────────────────────
