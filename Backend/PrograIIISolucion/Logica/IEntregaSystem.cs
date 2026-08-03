@@ -23,6 +23,8 @@ namespace PrograIIISolucion.Logica
         public const double PenalizacionRango3 = 10.0;  // 7 o más días de atraso
         public const double PuntajeMinimo      = 0.0;
 
+        private static int _nextEntregaId = 15;
+        private static int _nextHistorialId = 10;
         private static List<Entrega> _entregas = InicializarEntregas();
 
         private readonly ICursoTareaSystem _cursoTareaSystem;
@@ -119,7 +121,7 @@ namespace PrograIIISolucion.Logica
 
             var nueva = new Entrega
             {
-                Id              = _entregas.Count == 0 ? 1 : _entregas.Max(e => e.Id) + 1,
+                Id              = _nextEntregaId++,
                 TareaId         = tareaId,
                 EstudianteId    = estudianteId,
                 FechaEntrega    = ahora,
@@ -216,9 +218,7 @@ namespace PrograIIISolucion.Logica
             EstadoEntrega anterior, EstadoEntrega nuevo,
             string descripcion, double puntaje)
         {
-            int nextId = entrega.Historial.Count == 0
-                ? 1
-                : entrega.Historial.Max(h => h.Id) + 1;
+            int nextId = _nextHistorialId++;
 
             entrega.Historial.Add(new HistorialEntrega
             {

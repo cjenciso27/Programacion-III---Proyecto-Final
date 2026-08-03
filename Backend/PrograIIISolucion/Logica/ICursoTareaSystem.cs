@@ -24,6 +24,8 @@ namespace PrograIIISolucion.Logica
 
     public class CursoTareaSystem : ICursoTareaSystem
     {
+        private static int _nextCursoId = 4;
+        private static int _nextTareaId = 11;
         private static readonly DateTime Hoy = DateTime.Today;
 
         private static List<Curso> _cursos = new List<Curso>
@@ -61,7 +63,7 @@ namespace PrograIIISolucion.Logica
         {
             var nuevo = new Curso
             {
-                Id          = _cursos.Count == 0 ? 1 : _cursos.Max(c => c.Id) + 1,
+                Id          = _nextCursoId++,
                 Nombre      = nombre,
                 Descripcion = descripcion,
                 CreditosMax = creditosMax,
@@ -120,7 +122,7 @@ namespace PrograIIISolucion.Logica
 
             var nueva = new Tarea
             {
-                Id              = _tareas.Count == 0 ? 1 : _tareas.Max(t => t.Id) + 1,
+                Id              = _nextTareaId++,
                 CursoId         = cursoId,
                 Titulo          = titulo,
                 Descripcion     = descripcion,

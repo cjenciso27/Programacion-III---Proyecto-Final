@@ -13,6 +13,8 @@ namespace PrograIIISolucion.Logica
 
     public class EstudianteSystem : IEstudianteSystem
     {
+        private static int _nextId = 8;
+        
         private static List<Estudiante> _estudiantes = new List<Estudiante>
         {
             new Estudiante { Id = 1, Nombre = "Charlie Ramírez", Email = "charlie@uia.ac.cr", Carrera = "Ing. Software" },
@@ -36,7 +38,7 @@ namespace PrograIIISolucion.Logica
 
             var nuevo = new Estudiante
             {
-                Id      = _estudiantes.Count == 0 ? 1 : _estudiantes.Max(e => e.Id) + 1,
+                Id      = _nextId++,
                 Nombre  = nombre,
                 Email   = email,
                 Carrera = carrera
