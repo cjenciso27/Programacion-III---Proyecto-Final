@@ -286,8 +286,8 @@ namespace PrograIIISolucion.Logica
                 }
             }
 
-            // Ordenar por nota final descendente (Comparación objetiva)
-            return listaResultante.OrderByDescending(e => e.NotaFinal);
+            // Ordenar por fecha de entrega descendente (más nueva a más vieja)
+            return listaResultante.OrderByDescending(e => e.FechaEntrega);
         }
     }
 
