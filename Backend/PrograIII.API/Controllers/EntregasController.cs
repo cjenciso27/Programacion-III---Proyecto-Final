@@ -65,7 +65,7 @@ public class EntregasController : ControllerBase
     }
 
     [HttpGet("filtrar")]
-    public IActionResult Filtrar([FromQuery] int estudianteId, [FromQuery] int cursoId, [FromQuery] EstadoEntrega? estado)
+    public IActionResult Filtrar([FromQuery] int? estudianteId, [FromQuery] int? cursoId, [FromQuery] EstadoEntrega? estado)
     {
         try
         {

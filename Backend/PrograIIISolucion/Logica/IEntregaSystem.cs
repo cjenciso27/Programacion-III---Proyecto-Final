@@ -12,7 +12,7 @@ namespace PrograIIISolucion.Logica
         NotaResultado?  CalcularNotaFinal(int entregaId);
         (bool exito, string mensaje) CambiarEstado(int entregaId, EstadoEntrega nuevoEstado);
 
-        IEnumerable<Entrega> FiltrarEntregas(int estudianteId, int cursoId, EstadoEntrega? estado);
+        IEnumerable<Entrega> FiltrarEntregas(int? estudianteId, int? cursoId, EstadoEntrega? estado);
     }
 
     public class EntregaSystem : IEntregaSystem
@@ -231,20 +231,26 @@ namespace PrograIIISolucion.Logica
             });
         }
 
-        public IEnumerable<Entrega> FiltrarEntregas(int estudianteId, int cursoId, EstadoEntrega? estado)
+        public IEnumerable<Entrega> FiltrarEntregas(int? estudianteId, int? cursoId, EstadoEntrega? estado)
         {
-            // Validar que el estudiante y curso existan y tengan lógica válida (Regla de negocio)
-            if (estudianteId <= 0) throw new ArgumentException("Estudiante inválido.");
-            if (cursoId <= 0) throw new ArgumentException("Curso inválido.");
+            var query = _entregas.AsEnumerable();
 
             // Filtrar entregas del estudiante
-            var query = _entregas.Where(e => e.EstudianteId == estudianteId);
+            if (estudianteId.HasValue && estudianteId.Value > 0)
+            {
+                query = query.Where(e => e.EstudianteId == estudianteId.Value);
+            }
 
             // Cruzar con las tareas del curso
-            var tareasDelCurso = _cursoTareaSystem.ObtenerTareasPorCurso(cursoId);
-            var idsTareas = tareasDelCurso.Select(t => t.Id).ToList();
+            var todasLasTareas = _cursoTareaSystem.ObtenerTodasTareas();
+            var tareasAFiltrar = todasLasTareas.ToList();
 
-            query = query.Where(e => idsTareas.Contains(e.TareaId));
+            if (cursoId.HasValue && cursoId.Value > 0)
+            {
+                tareasAFiltrar = _cursoTareaSystem.ObtenerTareasPorCurso(cursoId.Value).ToList();
+                var idsTareas = tareasAFiltrar.Select(t => t.Id).ToList();
+                query = query.Where(e => idsTareas.Contains(e.TareaId));
+            }
 
             if (estado.HasValue)
             {
@@ -256,17 +262,20 @@ namespace PrograIIISolucion.Logica
             var listaResultante = query.ToList();
             foreach (var entrega in listaResultante)
             {
-                var tarea = tareasDelCurso.First(t => t.Id == entrega.TareaId);
-                int diasAtraso = CalcularDiasAtraso(tarea.FechaLimite, entrega.FechaEntrega);
-                double penalizacion = CalcularPuntosPenalizacion(diasAtraso);
-                
-                // Aplicar penalización extra si hay reenvíos
-                if (entrega.Intentos > 0)
+                var tarea = tareasAFiltrar.FirstOrDefault(t => t.Id == entrega.TareaId);
+                if (tarea != null)
                 {
-                    penalizacion += (entrega.Intentos * 2.0); // 2 puntos menos por cada reenvío extra
-                }
+                    int diasAtraso = CalcularDiasAtraso(tarea.FechaLimite, entrega.FechaEntrega);
+                    double penalizacion = CalcularPuntosPenalizacion(diasAtraso);
+                    
+                    // Aplicar penalización extra si hay reenvíos
+                    if (entrega.Intentos > 0)
+                    {
+                        penalizacion += (entrega.Intentos * 2.0); // 2 puntos menos por cada reenvío extra
+                    }
 
-                entrega.NotaFinal = Math.Max(0, entrega.PuntajeObtenido - penalizacion);
+                    entrega.NotaFinal = Math.Max(0, entrega.PuntajeObtenido - penalizacion);
+                }
             }
 
             // Ordenar por nota final descendente (Comparación objetiva)
