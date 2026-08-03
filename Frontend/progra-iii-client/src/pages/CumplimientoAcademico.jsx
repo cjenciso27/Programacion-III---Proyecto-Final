@@ -111,12 +111,12 @@ export default function CumplimientoAcademico() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 16 }}>
                 <div style={{ textAlign: 'center', padding: 12, background: 'var(--bg-card-hover)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 800 }}>{avanceInd.porcentajeAvance}%</div>
-                  <div className="text-xs text-muted">Avance</div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800 }}>{avanceInd.porcentajeCumplimiento === -1 ? 'N/A' : `${avanceInd.porcentajeCumplimiento}%`}</div>
+                  <div className="text-xs text-muted">Cumplimiento</div>
                 </div>
                 <div style={{ textAlign: 'center', padding: 12, background: 'var(--bg-card-hover)', borderRadius: 'var(--radius-sm)' }}>
-                  <div style={{ fontSize: '1.5rem', fontWeight: 800 }}>{avanceInd.tareasEntregadas}/{avanceInd.totalTareas}</div>
-                  <div className="text-xs text-muted">Tareas</div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800 }}>{avanceInd.porcentajeProgreso === -1 ? 'N/A' : `${avanceInd.porcentajeProgreso}%`}</div>
+                  <div className="text-xs text-muted">Progreso Global</div>
                 </div>
                 <div style={{ textAlign: 'center', padding: 12, background: 'var(--bg-card-hover)', borderRadius: 'var(--radius-sm)' }}>
                   <div style={{ fontSize: '1.5rem', fontWeight: 800,
@@ -127,7 +127,27 @@ export default function CumplimientoAcademico() {
                 </div>
               </div>
 
-              <ProgressBar value={avanceInd.porcentajeAvance} />
+              <div style={{ marginBottom: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, fontSize: '0.85rem' }}>
+                  <span style={{ fontWeight: 600 }}>Cumplimiento (Tareas entregadas vs asignadas: {avanceInd.tareasEntregadas}/{avanceInd.totalTareasAsignadas})</span>
+                </div>
+                {avanceInd.porcentajeCumplimiento === -1 ? (
+                  <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.8rem' }}>No hay tareas asignadas aún.</div>
+                ) : (
+                  <ProgressBar value={avanceInd.porcentajeCumplimiento} />
+                )}
+              </div>
+
+              <div style={{ marginBottom: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, fontSize: '0.85rem' }}>
+                  <span style={{ fontWeight: 600 }}>Progreso del Curso (Tareas entregadas vs proyectadas: {avanceInd.tareasEntregadas}/{avanceInd.totalTareasProyectadas})</span>
+                </div>
+                {avanceInd.porcentajeProgreso === -1 ? (
+                  <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.8rem' }}>Total de tareas no proyectado.</div>
+                ) : (
+                  <ProgressBar value={avanceInd.porcentajeProgreso} color="var(--blue)" />
+                )}
+              </div>
 
               {avanceInd.detalleEntregas.length > 0 && (
                 <div style={{ marginTop: 14 }}>

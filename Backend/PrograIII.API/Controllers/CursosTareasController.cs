@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using PrograIII.API.Services;
+using PrograIIISolucion.Logica;
 
 namespace PrograIII.API.Controllers;
 
@@ -7,37 +7,41 @@ namespace PrograIII.API.Controllers;
 [Route("api/[controller]")]
 public class CursosController : ControllerBase
 {
-    private readonly CursoService _svc;
-    public CursosController(CursoService svc) => _svc = svc;
+    private readonly ICursoTareaSystem _cursoTareaSystem;
+
+    public CursosController(ICursoTareaSystem cursoTareaSystem)
+    {
+        _cursoTareaSystem = cursoTareaSystem;
+    }
 
     [HttpGet]
-    public IActionResult GetAll() => Ok(_svc.ObtenerTodos());
+    public IActionResult GetAll() => Ok(_cursoTareaSystem.ObtenerTodosCursos());
 
     [HttpGet("{id}")]
     public IActionResult GetById(int id)
     {
-        var curso = _svc.ObtenerPorId(id);
+        var curso = _cursoTareaSystem.ObtenerCursoPorId(id);
         return curso is null ? NotFound($"Curso {id} no encontrado.") : Ok(curso);
     }
 
     [HttpPost]
     public IActionResult Create([FromBody] CrearCursoDto dto)
     {
-        var nuevo = _svc.Crear(dto.Nombre, dto.Descripcion, dto.CreditosMax);
+        var nuevo = _cursoTareaSystem.CrearCurso(dto.Nombre, dto.Descripcion, dto.CreditosMax, dto.TotalTareasProyectadas);
         return CreatedAtAction(nameof(GetById), new { id = nuevo.Id }, nuevo);
     }
 
     [HttpPut("{id}")]
     public IActionResult Update(int id, [FromBody] CrearCursoDto dto)
     {
-        bool ok = _svc.Actualizar(id, dto.Nombre, dto.Descripcion, dto.CreditosMax);
+        bool ok = _cursoTareaSystem.ActualizarCurso(id, dto.Nombre, dto.Descripcion, dto.CreditosMax, dto.TotalTareasProyectadas);
         return ok ? NoContent() : NotFound($"Curso {id} no encontrado.");
     }
 
     [HttpDelete("{id}")]
     public IActionResult Delete(int id)
     {
-        bool ok = _svc.Eliminar(id);
+        bool ok = _cursoTareaSystem.EliminarCurso(id);
         return ok ? NoContent() : NotFound($"Curso {id} no encontrado.");
     }
 }
@@ -46,47 +50,59 @@ public class CursosController : ControllerBase
 [Route("api/[controller]")]
 public class TareasController : ControllerBase
 {
-    private readonly TareaService _svc;
-    public TareasController(TareaService svc) => _svc = svc;
+    private readonly ICursoTareaSystem _cursoTareaSystem;
+
+    public TareasController(ICursoTareaSystem cursoTareaSystem)
+    {
+        _cursoTareaSystem = cursoTareaSystem;
+    }
 
     [HttpGet]
-    public IActionResult GetAll() => Ok(_svc.ObtenerTodas());
+    public IActionResult GetAll() => Ok(_cursoTareaSystem.ObtenerTodasTareas());
 
     [HttpGet("{id}")]
     public IActionResult GetById(int id)
     {
-        var tarea = _svc.ObtenerPorId(id);
+        var tarea = _cursoTareaSystem.ObtenerTareaPorId(id);
         return tarea is null ? NotFound($"Tarea {id} no encontrada.") : Ok(tarea);
     }
 
     [HttpGet("curso/{cursoId}")]
-    public IActionResult GetByCurso(int cursoId) => Ok(_svc.ObtenerPorCurso(cursoId));
+    public IActionResult GetByCurso(int cursoId) =>
+        Ok(_cursoTareaSystem.ObtenerTareasPorCurso(cursoId));
 
     [HttpPost]
     public IActionResult Create([FromBody] CrearTareaDto dto)
     {
-        var nueva = _svc.Crear(dto.CursoId, dto.Titulo, dto.Descripcion,
-                               dto.FechaLimite, dto.PuntajeMaximo, dto.PorcentajeCurso);
-        return CreatedAtAction(nameof(GetById), new { id = nueva.Id }, nueva);
+        try 
+        {
+            var nueva = _cursoTareaSystem.CrearTarea(dto.CursoId, dto.Titulo, dto.Descripcion,
+                                                     dto.FechaLimite, dto.PuntajeMaximo, dto.PorcentajeCurso);
+            return CreatedAtAction(nameof(GetById), new { id = nueva.Id }, nueva);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { Message = ex.Message });
+        }
     }
 
     [HttpPut("{id}")]
     public IActionResult Update(int id, [FromBody] ActualizarTareaDto dto)
     {
-        bool ok = _svc.Actualizar(id, dto.Titulo, dto.Descripcion,
-                                  dto.FechaLimite, dto.PuntajeMaximo, dto.PorcentajeCurso);
+        bool ok = _cursoTareaSystem.ActualizarTarea(id, dto.Titulo, dto.Descripcion,
+                                                    dto.FechaLimite, dto.PuntajeMaximo, dto.PorcentajeCurso);
         return ok ? NoContent() : NotFound($"Tarea {id} no encontrada.");
     }
 
     [HttpDelete("{id}")]
     public IActionResult Delete(int id)
     {
-        bool ok = _svc.Eliminar(id);
+        bool ok = _cursoTareaSystem.EliminarTarea(id);
         return ok ? NoContent() : NotFound($"Tarea {id} no encontrada.");
     }
 }
 
-public record CrearCursoDto(string Nombre, string Descripcion, int CreditosMax);
+public record CrearCursoDto(string Nombre, string Descripcion, int CreditosMax, int TotalTareasProyectadas);
 public record CrearTareaDto(int CursoId, string Titulo, string Descripcion,
                             DateTime FechaLimite, double PuntajeMaximo, double PorcentajeCurso);
 public record ActualizarTareaDto(string Titulo, string Descripcion,

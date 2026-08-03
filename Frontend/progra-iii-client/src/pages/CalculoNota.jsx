@@ -54,45 +54,40 @@ export default function CalculoNota() {
     setLoading(true);
     setResultado(null);
 
-    // Buscar entrega existente para ese estudiante + tarea
+    // Buscar entrega existente para mostrar su historial o estado,
+    // pero SIEMPRE calcular la nota con los valores ingresados en el formulario
+    // para que funcione como una calculadora real.
     const entregaExistente = entregas.find(
       en => String(en.estudianteId) === form.estudianteId &&
             String(en.tareaId)      === form.tareaId
     );
 
-    if (entregaExistente) {
-      // Usar el endpoint real de nota
-      const res = await entregasAPI.getNota(entregaExistente.id);
-      const tarea = tareas.find(t => t.id === entregaExistente.tareaId);
-      setResultado({ ...res.data, fuente: 'api', tituloTarea: tarea?.titulo });
-      setHistorial(entregaExistente.historial ?? []);
-    } else {
-      // Cálculo local con los datos del formulario
-      const nota    = parseFloat(form.notaOriginal);
-      const dias    = parseInt(form.diasAtraso);
-      
-      let pen = 0;
-      if (dias >= 1 && dias <= 3) pen = 5.0;
-      else if (dias >= 4 && dias <= 6) pen = 7.5;
-      else if (dias >= 7) pen = 10.0;
-      
-      const final   = Math.max(0, nota - pen);
-      const tarea   = tareas.find(t => String(t.id) === form.tareaId);
-      const est     = estudiantes.find(e => String(e.id) === form.estudianteId);
-      setResultado({
-        fuente:              'local',
-        notaOriginal:        nota,
-        diasAtraso:          dias,
-        puntosPenalizacion:  pen,
-        notaFinal:           final,
-        fueEntregadoATiempo: dias === 0,
-        tituloTarea:         tarea?.titulo ?? '—',
-        nombreEstudiante:    est?.nombre ?? '—',
-        estado:              dias > 0 ? 'Atrasada' : 'Entregada',
-        intentos:            0,
-      });
-      setHistorial([]);
-    }
+    const nota    = parseFloat(form.notaOriginal);
+    const dias    = parseInt(form.diasAtraso);
+    
+    let pen = 0;
+    if (dias >= 1 && dias <= 3) pen = 5.0;
+    else if (dias >= 4 && dias <= 6) pen = 7.5;
+    else if (dias >= 7) pen = 10.0;
+    
+    const final   = Math.max(0, nota - pen);
+    const tarea   = tareas.find(t => String(t.id) === form.tareaId);
+    const est     = estudiantes.find(e => String(e.id) === form.estudianteId);
+
+    setResultado({
+      fuente:              entregaExistente ? 'api' : 'local', // Para mostrar el mensajito azul
+      notaOriginal:        nota,
+      diasAtraso:          dias,
+      puntosPenalizacion:  pen,
+      notaFinal:           final,
+      fueEntregadoATiempo: dias === 0,
+      tituloTarea:         tarea?.titulo ?? '—',
+      nombreEstudiante:    est?.nombre ?? '—',
+      estado:              entregaExistente ? entregaExistente.estado : (dias > 0 ? 'Atrasada' : 'Entregada'),
+      intentos:            entregaExistente ? entregaExistente.intentos : 0,
+    });
+    
+    setHistorial(entregaExistente?.historial ?? []);
 
     setLoading(false);
   };
@@ -108,7 +103,11 @@ export default function CalculoNota() {
 
   const getNombreEst  = (id) => estudiantes.find(e => e.id === id)?.nombre ?? `#${id}`;
   const getNombreTarea= (id) => tareas.find(t => t.id === id)?.titulo ?? `#${id}`;
-  const fmtFecha      = (d)  => d ? new Date(d).toLocaleDateString('es-CR') : '—';
+  const fmtFecha = (d) => {
+    if (!d) return '—';
+    const dt = new Date(d);
+    return `${String(dt.getDate()).padStart(2, '0')}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dt.getFullYear()}`;
+  };
 
   // Entregas solo de estudiantes activos
   const idsActivos     = new Set(estudiantes.map(e => e.id));
@@ -274,7 +273,7 @@ export default function CalculoNota() {
                               {h.estadoAnterior} → <strong style={{ color:'var(--text-primary)' }}>{h.estadoNuevo}</strong>
                             </span>
                             <span className="text-muted text-xs">
-                              {new Date(h.fecha).toLocaleDateString('es-CR')}
+                              {fmtFecha(h.fecha)}
                             </span>
                           </div>
                           <div style={{ color:'var(--text-secondary)', marginTop: 2 }}>{h.descripcion}</div>

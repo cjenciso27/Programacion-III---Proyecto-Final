@@ -41,7 +41,11 @@ export default function Entregas() {
 
   const getNombre = (id) => estudiantes.find(e => e.id === id)?.nombre ?? `#${id}`;
   const getTarea  = (id) => tareas.find(t => t.id === id)?.titulo ?? `#${id}`;
-  const fmtFecha  = (d) => d ? new Date(d).toLocaleDateString('es-CR') : '—';
+  const fmtFecha  = (d) => {
+    if (!d) return '—';
+    const dt = new Date(d);
+    return `${String(dt.getDate()).padStart(2, '0')}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dt.getFullYear()}`;
+  };
 
   // IDs de estudiantes activos (para filtrar entregas de eliminados)
   const idsActivos = new Set(estudiantes.map(e => e.id));

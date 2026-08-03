@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PrograIII.API/PrograIII.API.csproj" />
+  <Project Path="PrograIIISolucion/PrograIIISolucion.csproj" />
+</Solution>

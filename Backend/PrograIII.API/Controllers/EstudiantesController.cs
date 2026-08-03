@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using PrograIII.API.Services;
+using PrograIIISolucion.Logica;
 
 namespace PrograIII.API.Controllers;
 
@@ -7,16 +7,20 @@ namespace PrograIII.API.Controllers;
 [Route("api/[controller]")]
 public class EstudiantesController : ControllerBase
 {
-    private readonly EstudianteService _svc;
-    public EstudiantesController(EstudianteService svc) => _svc = svc;
+    private readonly IEstudianteSystem _estudianteSystem;
+
+    public EstudiantesController(IEstudianteSystem estudianteSystem)
+    {
+        _estudianteSystem = estudianteSystem;
+    }
 
     [HttpGet]
-    public IActionResult GetAll() => Ok(_svc.ObtenerTodos());
+    public IActionResult GetAll() => Ok(_estudianteSystem.ObtenerTodos());
 
     [HttpGet("{id}")]
     public IActionResult GetById(int id)
     {
-        var est = _svc.ObtenerPorId(id);
+        var est = _estudianteSystem.ObtenerPorId(id);
         return est is null ? NotFound($"Estudiante {id} no encontrado.") : Ok(est);
     }
 
@@ -25,7 +29,7 @@ public class EstudiantesController : ControllerBase
     {
         try
         {
-            var nuevo = _svc.Crear(dto.Nombre, dto.Email, dto.Carrera);
+            var nuevo = _estudianteSystem.Crear(dto.Nombre, dto.Email, dto.Carrera);
             return CreatedAtAction(nameof(GetById), new { id = nuevo.Id }, nuevo);
         }
         catch (InvalidOperationException ex) { return Conflict(ex.Message); }
@@ -34,14 +38,14 @@ public class EstudiantesController : ControllerBase
     [HttpPut("{id}")]
     public IActionResult Update(int id, [FromBody] CrearEstudianteDto dto)
     {
-        bool ok = _svc.Actualizar(id, dto.Nombre, dto.Email, dto.Carrera);
+        bool ok = _estudianteSystem.Actualizar(id, dto.Nombre, dto.Email, dto.Carrera);
         return ok ? NoContent() : NotFound($"Estudiante {id} no encontrado.");
     }
 
     [HttpDelete("{id}")]
     public IActionResult Delete(int id)
     {
-        bool ok = _svc.Eliminar(id);
+        bool ok = _estudianteSystem.Eliminar(id);
         return ok ? NoContent() : NotFound($"Estudiante {id} no encontrado.");
     }
 }

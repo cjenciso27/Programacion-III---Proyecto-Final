@@ -1,28 +1,23 @@
 using Microsoft.AspNetCore.Mvc;
-using PrograIII.API.Services;
+using PrograIIISolucion.Logica;
 
 namespace PrograIII.API.Controllers;
 
-/// <summary>
-/// Módulo 2: Endpoints para evaluación de cumplimiento académico.
-/// Solo expone el avance individual (tareas entregadas vs total del curso).
-/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class CumplimientoController : ControllerBase
 {
-    private readonly CumplimientoService _svc;
-    public CumplimientoController(CumplimientoService svc) => _svc = svc;
+    private readonly ICumplimientoSystem _cumplimientoSystem;
 
-    /// <summary>
-    /// GET /api/cumplimiento/estudiante/{estudianteId}/curso/{cursoId}
-    /// Retorna el avance individual de un estudiante en un curso:
-    /// porcentaje de tareas entregadas y nota promedio ponderada.
-    /// </summary>
+    public CumplimientoController(ICumplimientoSystem cumplimientoSystem)
+    {
+        _cumplimientoSystem = cumplimientoSystem;
+    }
+
     [HttpGet("estudiante/{estudianteId}/curso/{cursoId}")]
     public IActionResult GetAvanceIndividual(int estudianteId, int cursoId)
     {
-        var resultado = _svc.CalcularAvanceEstudiante(estudianteId, cursoId);
+        var resultado = _cumplimientoSystem.CalcularAvanceEstudiante(estudianteId, cursoId);
         return resultado is null
             ? NotFound("No se encontró el estudiante o el curso.")
             : Ok(resultado);

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { cursosAPI, tareasAPI } from '../services/api';
+import Swal from 'sweetalert2';
 import { LoadingSpinner, EmptyState, Modal } from '../components/UI';
 
 export default function CursosTareas() {
@@ -10,7 +11,6 @@ export default function CursosTareas() {
   const [modal,    setModal]    = useState(null); // 'curso' | 'tarea' | null
   const [editObj,  setEditObj]  = useState(null);
   const [form,     setForm]     = useState({});
-  const [alert,    setAlert]    = useState(null);
 
   const cargar = () => {
     setLoading(true);
@@ -21,26 +21,42 @@ export default function CursosTareas() {
 
   useEffect(() => { cargar(); }, []);
 
-  const showAlert = (type, text) => { setAlert({ type, text }); setTimeout(() => setAlert(null), 4000); };
+  const showAlert = (type, text) => { 
+    Swal.fire({
+      icon: type,
+      title: type === 'success' ? 'Éxito' : 'Error',
+      text: text,
+      timer: type === 'success' ? 3000 : undefined,
+      showConfirmButton: type !== 'success',
+    });
+  };
 
   // Cursos
   const abrirCurso = (c = null) => {
     setEditObj(c);
-    setForm(c ? { nombre: c.nombre, descripcion: c.descripcion, creditosMax: c.creditosMax } : { nombre:'', descripcion:'', creditosMax: 4 });
+    setForm(c ? { nombre: c.nombre, descripcion: c.descripcion, creditosMax: c.creditosMax, totalTareasProyectadas: c.totalTareasProyectadas } : { nombre:'', descripcion:'', creditosMax: 4, totalTareasProyectadas: 10 });
     setModal('curso');
   };
 
   const submitCurso = async (e) => {
     e.preventDefault();
     try {
-      if (editObj) await cursosAPI.update(editObj.id, { ...form, creditosMax: parseInt(form.creditosMax) });
-      else         await cursosAPI.create({ ...form, creditosMax: parseInt(form.creditosMax) });
+      if (editObj) await cursosAPI.update(editObj.id, { ...form, creditosMax: parseInt(form.creditosMax), totalTareasProyectadas: parseInt(form.totalTareasProyectadas) });
+      else         await cursosAPI.create({ ...form, creditosMax: parseInt(form.creditosMax), totalTareasProyectadas: parseInt(form.totalTareasProyectadas) });
       setModal(null); cargar(); showAlert('success', editObj ? 'Curso actualizado.' : 'Curso creado.');
     } catch { showAlert('error', 'Error al guardar el curso.'); }
   };
 
   const eliminarCurso = async (id) => {
-    if (!confirm('¿Eliminar este curso?')) return;
+    const result = await Swal.fire({
+      title: '¿Eliminar este curso?',
+      text: "No podrás revertir esto.",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar'
+    });
+    if (!result.isConfirmed) return;
     await cursosAPI.delete(id); cargar();
   };
 
@@ -67,11 +83,21 @@ export default function CursosTareas() {
       if (editObj) await tareasAPI.update(editObj.id, payload);
       else         await tareasAPI.create(payload);
       setModal(null); cargar(); showAlert('success', editObj ? 'Tarea actualizada.' : 'Tarea creada.');
-    } catch { showAlert('error', 'Error al guardar la tarea.'); }
+    } catch (err) { 
+      showAlert('error', err.response?.data?.message || 'Error al guardar la tarea.'); 
+    }
   };
 
   const eliminarTarea = async (id) => {
-    if (!confirm('¿Eliminar esta tarea?')) return;
+    const result = await Swal.fire({
+      title: '¿Eliminar esta tarea?',
+      text: "No podrás revertir esto.",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar'
+    });
+    if (!result.isConfirmed) return;
     await tareasAPI.delete(id); cargar();
   };
 
@@ -79,7 +105,8 @@ export default function CursosTareas() {
 
   const fmtFecha = (d) => {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('es-CR');
+    const dt = new Date(d);
+    return `${String(dt.getDate()).padStart(2, '0')}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dt.getFullYear()}`;
   };
 
   const esAtrasada = (d) => d && new Date(d) < new Date();
@@ -96,8 +123,6 @@ export default function CursosTareas() {
         </div>
       </div>
 
-      {alert && <div className={`alert alert-${alert.type}`}>{alert.type==='success'?'✅':'❌'} {alert.text}</div>}
-
       {loading ? <LoadingSpinner /> : (
         <div style={{ display:'flex', flexDirection:'column', gap: 20 }}>
           {cursos.length === 0
@@ -111,7 +136,7 @@ export default function CursosTareas() {
                     <div style={{ marginTop: 4 }}>
                       <span className="badge badge-entregada">{c.creditosMax} créditos</span>
                       <span className="text-xs text-muted" style={{ marginLeft: 8 }}>
-                        {tareasCurso(c.id).length} tarea(s)
+                        {tareasCurso(c.id).length} / {c.totalTareasProyectadas} tarea(s) asignadas
                       </span>
                     </div>
                   </div>
@@ -183,10 +208,17 @@ export default function CursosTareas() {
               <input className="form-input" placeholder="Breve descripción..."
                 value={form.descripcion || ''} onChange={e => setForm(f => ({ ...f, descripcion: e.target.value }))} />
             </div>
-            <div className="form-group">
-              <label className="form-label">Créditos</label>
-              <input className="form-input" type="number" min="1" max="6" required
-                value={form.creditosMax || 4} onChange={e => setForm(f => ({ ...f, creditosMax: e.target.value }))} />
+            <div className="grid-2">
+              <div className="form-group">
+                <label className="form-label">Créditos</label>
+                <input className="form-input" type="number" min="1" max="6" required
+                  value={form.creditosMax || 4} onChange={e => setForm(f => ({ ...f, creditosMax: e.target.value }))} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Total Tareas Proyectadas</label>
+                <input className="form-input" type="number" min="1" max="50" required
+                  value={form.totalTareasProyectadas || 10} onChange={e => setForm(f => ({ ...f, totalTareasProyectadas: e.target.value }))} />
+              </div>
             </div>
           </form>
         </Modal>
