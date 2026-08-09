@@ -48,7 +48,7 @@ public class EntregasController : ControllerBase
         try
         {
             var nueva = _entregaSystem.CrearEntrega(dto.TareaId, dto.EstudianteId, dto.PuntajeObtenido);
-            return Ok(new MensajeRespuesta(1, "Entrega registrada exitosamente."));
+            return Ok(new MensajeRespuesta(0, "Entrega registrada exitosamente."));
         }
         catch (InvalidOperationException ex) 
         { 
@@ -60,7 +60,7 @@ public class EntregasController : ControllerBase
     public IActionResult CambiarEstado(int id, [FromBody] CambiarEstadoDto dto)
     {
         var (exito, mensaje) = _entregaSystem.CambiarEstado(id, dto.NuevoEstado);
-        if (exito) return Ok(new MensajeRespuesta(1, mensaje));
+        if (exito) return Ok(new MensajeRespuesta(0, mensaje));
         return Ok(new MensajeRespuesta(-1, mensaje));
     }
 

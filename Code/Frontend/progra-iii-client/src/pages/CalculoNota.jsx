@@ -54,42 +54,65 @@ export default function CalculoNota() {
     setLoading(true);
     setResultado(null);
 
-    // Buscar entrega existente para mostrar su historial o estado,
-    // pero SIEMPRE calcular la nota con los valores ingresados en el formulario
-    // para que funcione como una calculadora real.
     const entregaExistente = entregas.find(
       en => String(en.estudianteId) === form.estudianteId &&
             String(en.tareaId)      === form.tareaId
     );
 
-    const nota    = parseFloat(form.notaOriginal);
-    const dias    = parseInt(form.diasAtraso);
-    
-    let pen = 0;
-    if (dias >= 1 && dias <= 3) pen = 5.0;
-    else if (dias >= 4 && dias <= 6) pen = 7.5;
-    else if (dias >= 7) pen = 10.0;
-    
-    const final   = Math.max(0, nota - pen);
-    const tarea   = tareas.find(t => String(t.id) === form.tareaId);
-    const est     = estudiantes.find(e => String(e.id) === form.estudianteId);
+    const est   = estudiantes.find(e => String(e.id) === form.estudianteId);
+    const tarea = tareas.find(t => String(t.id) === form.tareaId);
 
-    setResultado({
-      fuente:              entregaExistente ? 'api' : 'local', // Para mostrar el mensajito azul
-      notaOriginal:        nota,
-      diasAtraso:          dias,
-      puntosPenalizacion:  pen,
-      notaFinal:           final,
-      fueEntregadoATiempo: dias === 0,
-      tituloTarea:         tarea?.titulo ?? '—',
-      nombreEstudiante:    est?.nombre ?? '—',
-      estado:              entregaExistente ? entregaExistente.estado : (dias > 0 ? 'Atrasada' : 'Entregada'),
-      intentos:            entregaExistente ? entregaExistente.intentos : 0,
-    });
-    
-    setHistorial(entregaExistente?.historial ?? []);
+    try {
+      if (entregaExistente) {
+        // ── Consumir el endpoint GET de 1 parámetro: /entregas/{id}/nota ──
+        const res  = await entregasAPI.getNota(entregaExistente.id);
+        const data = res.data;
 
-    setLoading(false);
+        setResultado({
+          fuente:              'api',
+          notaOriginal:        data.notaOriginal,
+          diasAtraso:          data.diasAtraso,
+          puntosPenalizacion:  data.puntosPenalizacion,
+          notaFinal:           data.notaFinal,
+          fueEntregadoATiempo: data.fueEntregadoATiempo,
+          tituloTarea:         data.tituloTarea,
+          nombreEstudiante:    est?.nombre ?? '—',
+          estado:              data.estado,
+          intentos:            entregaExistente.intentos ?? 0,
+        });
+        setHistorial(entregaExistente.historial ?? []);
+      } else {
+        // ── Cálculo local cuando no existe entrega registrada ──
+        const nota = parseFloat(form.notaOriginal);
+        const dias = parseInt(form.diasAtraso);
+
+        let pen = 0;
+        if (dias >= 1 && dias <= 3) pen = 5.0;
+        else if (dias >= 4 && dias <= 6) pen = 7.5;
+        else if (dias >= 7) pen = 10.0;
+
+        const notaFinal = Math.max(0, nota - pen);
+
+        setResultado({
+          fuente:              'local',
+          notaOriginal:        nota,
+          diasAtraso:          dias,
+          puntosPenalizacion:  pen,
+          notaFinal:           notaFinal,
+          fueEntregadoATiempo: dias === 0,
+          tituloTarea:         tarea?.titulo ?? '—',
+          nombreEstudiante:    est?.nombre ?? '—',
+          estado:              dias > 0 ? 'Atrasada' : 'Entregada',
+          intentos:            0,
+        });
+        setHistorial([]);
+      }
+    } catch (err) {
+      setAlertMsg({ type: 'error', text: 'Error al consultar la nota desde el servidor.' });
+      setTimeout(() => setAlertMsg(null), 4000);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleLimpiar = () => {
